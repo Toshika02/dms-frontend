@@ -18,18 +18,17 @@ export default function SearchForm({
   const [f, setF] = useState<SearchFilters>(empty);
   const minors = f.major_head ? MINOR_HEADS[f.major_head as MajorHead] : [];
 
-
   return (
     <form
-  className="surface mb-3"
-  onSubmit={(e) => {
-    e.preventDefault();
-    onSearch({
-      ...f,
-      tags: f.tags.filter((t) => t.tag_name.trim() !== ''), // drop empty tags
-    });
-  }}
->
+      className="surface mb-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSearch({
+          ...f,
+          tags: f.tags.filter((t) => t.tag_name.trim() !== ""), // drop empty tags
+        });
+      }}
+    >
       <div className="row g-2 align-items-end">
         <div className="col-lg-2 col-6">
           <label className="form-label">Category</label>
@@ -81,7 +80,12 @@ export default function SearchForm({
           />
         </div>
         <div className="col-lg-3">
-          <label className="form-label">Tags <span style={{ fontSize: '0.8em', color: '#666' }}>(Type a tag and press enter)</span></label>
+          <label className="form-label">
+            Tags{" "}
+            <span style={{ fontSize: "0.8em", color: "#666" }}>
+              (Type a tag and press enter)
+            </span>
+          </label>
           <TagInput value={f.tags} onChange={(tags) => setF({ ...f, tags })} />
         </div>
         <div className="col-lg-1 d-grid">
