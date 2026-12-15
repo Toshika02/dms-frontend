@@ -24,7 +24,17 @@ export default function LoginPage() {
 
 const verify = useMutation({
   mutationFn: () => validateOtp(mobile, otp),
-  onSuccess: (token) => { setSession(token, mobile); navigate(from, { replace: true }); },
+
+  onSuccess: (token) => {
+    if (!token) {
+      setError("Invalid response: Authentication token not received.");
+      return;
+    }
+
+    setSession(token, mobile);
+    navigate(from, { replace: true });
+  },
+
   onError: (e) => setError(errMsg(e)),
 });
 
