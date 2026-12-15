@@ -1,33 +1,47 @@
 import { useState } from 'react';
-import type { ZipMessage } from '../workers/zip.worker';
-import { getExt } from '../utils/files';
+import type { Failure, ZipMessage } from '../workers/zip.worker';
+import { getExt, resolveFileUrl } from '../utils/files';
 import type { DocumentItem } from '../schemas';
 
 export function useZip() {
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [failed, setFailed] = useState<Failure[]>([]);
 
   const downloadZip = (docs: DocumentItem[]) =>
     new Promise<void>((resolve, reject) => {
-      const files = docs.filter((d) => d.file_url && !d._optimistic).map((d) => ({
-        name: `${d.row_id}_${d.minor_head ?? 'doc'}.${getExt(d.file_url!) || 'bin'}`,
-        url: d.file_url!,
-      }));
+      setFailed([]);
+      const files = docs
+        .filter((d) => !d._optimistic)
+        .map((d) => ({ d, url: resolveFileUrl(d.file_url) }))
+        .filter((x) => x.url)
+        .map(({ d, url }) => ({
+          name: `${d.row_id}_${d.minor_head ?? 'doc'}.${getExt(url) || 'bin'}`,
+          url,
+        }));
+
+      if (!files.length) {
+        return reject(new Error('These results have no file URL. Check the file field name in the search response.'));
+      }
+
       const worker = new Worker(new URL('../workers/zip.worker.ts', import.meta.url), { type: 'module' });
+      const cleanup = () => { worker.terminate(); setProgress(null); };
+
       worker.onmessage = (e: MessageEvent<ZipMessage>) => {
-        if (e.data.type === 'progress') return setProgress(e.data);
-        const blob = new Blob([e.data.buffer], { type: 'application/zip' });
+        const m = e.data;
+        if (m.type === 'progress') return setProgress({ done: m.done, total: m.total });
+        cleanup();
+        if (m.type === 'error') return reject(new Error(m.message));
+        setFailed(m.failed);
         const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
+        a.href = URL.createObjectURL(new Blob([m.buffer], { type: 'application/zip' }));
         a.download = 'documents.zip';
         a.click();
         URL.revokeObjectURL(a.href);
-        worker.terminate();
-        setProgress(null);
         resolve();
       };
-      worker.onerror = (err) => { worker.terminate(); setProgress(null); reject(err); };
+      worker.onerror = (ev) => { cleanup(); reject(new Error(ev.message || 'Worker crashed')); };
       worker.postMessage({ files });
     });
 
-  return { downloadZip, progress };
+  return { downloadZip, progress, failed };
 }

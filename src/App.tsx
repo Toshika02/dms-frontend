@@ -1,5 +1,5 @@
-import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
-//import { useAuth } from './store/auth';
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import { useAuth } from './store/auth';
 import Navbar from './components/Navbar';
 import OfflineBanner from './components/OfflineBanner';
 import LoginPage from './pages/LoginPage';
@@ -7,17 +7,17 @@ import UploadPage from './pages/UploadPage';
 import SearchPage from './pages/SearchPage';
 import AdminPage from './pages/AdminPage';
 
-//const MOCK = import.meta.env.VITE_MOCK === 'true';
+const MOCK = import.meta.env.VITE_MOCK === 'true';
 
 /** Layout route: shows navbar + page content, but only when logged in */
 function ProtectedLayout() {
-  //const token = useAuth((s) => s.token);
-  //const location = useLocation();
+  const token = useAuth((s) => s.token);
+  const location = useLocation();
 
-  //if (!token && !MOCK) {
+  if (!token && !MOCK) {
     // remember where the user was going, so login can send them back
-    //return <Navigate to="/login" replace state={{ from: location.pathname }} />;
-  //}
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  }
 
   return (
     <>
@@ -31,15 +31,17 @@ function ProtectedLayout() {
 }
 
 /** Login page is blocked for already-logged-in users */
-/*function PublicOnly() {
+function PublicOnly() {
   const token = useAuth((s) => s.token);
   return token ? <Navigate to="/search" replace /> : <Outlet />;
-}*/
+}
 
 export default function App() {
   return (
     <Routes>
+      <Route element={<PublicOnly />}>
         <Route path="/login" element={<LoginPage />} />
+      </Route>
 
       <Route element={<ProtectedLayout />}>
         <Route path="/upload" element={<UploadPage />} />
@@ -51,5 +53,3 @@ export default function App() {
     </Routes>
   );
 }
-//<Route element={<PublicOnly />}>
-  //      </Route>

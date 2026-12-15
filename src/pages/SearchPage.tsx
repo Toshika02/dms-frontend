@@ -4,7 +4,8 @@ import ResultsList from "../components/ResultsList";
 import { useSearch } from "../hooks/useDocuments";
 import { useZip } from "../hooks/useZip";
 import type { SearchFilters } from "../schemas";
-//import { errMsg } from '../utils/errors';
+import { errMsg } from "../utils/errors";
+import NLSearchBar from "../components/NLSearchBar";
 
 const initial: SearchFilters = {
   major_head: "",
@@ -17,7 +18,18 @@ const initial: SearchFilters = {
 export default function SearchPage() {
   const [filters, setFilters] = useState<SearchFilters>(initial);
   const { data, isLoading } = useSearch(filters);
-  const { downloadZip, progress } = useZip();
+
+  const { downloadZip, progress, failed } = useZip();
+  const [zipError, setZipError] = useState("");
+
+  const handleZip = async () => {
+    setZipError("");
+    try {
+      await downloadZip(data!.data);
+    } catch (e) {
+      setZipError(errMsg(e));
+    }
+  };
 
   console.log("SearchPage data:", data);
   return (
@@ -25,15 +37,16 @@ export default function SearchPage() {
       <h1 className="page-title">Search documents</h1>
       <p className="page-sub">Filter by category, tags and date range.</p>
 
+      <NLSearchBar onSearch={setFilters} />
       <SearchForm onSearch={setFilters} />
 
-      {data?.fromCache && (
+      {/*data?.fromCache && (
         <div className="alert alert-warning py-2 small">
           <i className="bi bi-wifi-off me-1" />
           Showing cached results from{" "}
           {new Date(data.cachedAt!).toLocaleString()}.
         </div>
-      )}
+      )*/}
 
       <div className="surface p-0">
         <div className="d-flex flex-wrap gap-2 justify-content-between align-items-center p-3 border-bottom">
@@ -80,6 +93,18 @@ export default function SearchPage() {
           )}
           {data && data.data.length > 0 && <ResultsList docs={data.data} />}
         </div>
+        {zipError && (
+          <div className="alert alert-danger py-2 small">{zipError}</div>
+        )}
+        {failed.length > 0 && (
+          <div className="alert alert-warning py-2 small">
+            {failed.length} file(s) could not be added:{" "}
+            {failed
+              .slice(0, 3)
+              .map((f) => `${f.name} (${f.reason})`)
+              .join(", ")}
+          </div>
+        )}
       </div>
     </>
   );
