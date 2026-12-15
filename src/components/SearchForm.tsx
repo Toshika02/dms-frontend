@@ -81,7 +81,7 @@ export default function SearchForm({
           />
         </div>
         <div className="col-lg-3">
-          <label className="form-label">Tags (Type a tag and press enter)</label>
+          <label className="form-label">Tags <span style={{ fontSize: '0.8em', color: '#666' }}>(Type a tag and press enter)</span></label>
           <TagInput value={f.tags} onChange={(tags) => setF({ ...f, tags })} />
         </div>
         <div className="col-lg-1 d-grid">

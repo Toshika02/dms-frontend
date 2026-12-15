@@ -16,7 +16,7 @@ export const uploadFormSchema = z.object({
   major_head: z.enum(MAJOR_HEADS, { message: 'Select a category' }),
   minor_head: z.string().min(1, 'Select a name / department'),
   tags: z.array(tagSchema).max(20),
-  document_remarks: z.string().max(500).default(''),
+  document_remarks: z.string().max(500),
   file: z
     .instanceof(File, { message: 'Choose a file' })
     .refine((f) => ALLOWED_TYPES.includes(f.type), 'Only PDF and image files are allowed')
